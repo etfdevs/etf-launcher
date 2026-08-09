@@ -548,7 +548,8 @@ async fn launch_game(
     resolution: Option<String>,
     fullscreen: Option<bool>,
     hunk_megs: Option<u32>,
-    dev_mode: Option<bool>
+    dev_mode: Option<bool>,
+    renderer: Option<String>
 ) -> Result<String, String> {
     let dir = PathBuf::from(&install_dir);
 
@@ -566,7 +567,14 @@ async fn launch_game(
     // Base Mod Argument
     cmd.args(["+set", "fs_game", "etf"]);
 
-// --- NEW: Advanced Launch Arguments ---
+    // --- NEW: Graphics API ---
+    if let Some(rndr) = renderer {
+        if !rndr.is_empty() {
+            cmd.args(["+set", "cl_renderer", &rndr]);
+        }
+    }
+
+    // --- NEW: Advanced Launch Arguments ---
     
     // Developer Mode
     if let Some(true) = dev_mode {
