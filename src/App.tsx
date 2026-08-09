@@ -1021,7 +1021,11 @@ export default function App() {
 
       {/* SERVER DETAILS MODAL */}
       {detailsServer && (() => {
-        const hiddenCvars = ['sv_hostname', 'mapname', 'g_gameindex', 'g_antilag', 'g_needpass', 'g_gametype', 'sv_pure', 'score_red', 'score_blue', 'score_yellow', 'score_green', 'scores_red', 'scores_blue', 'scores_yellow', 'scores_green', 'timelimit', 'capturelimit'];
+        const hiddenCvars = [
+          'sv_hostname', 'mapname', 'g_gameindex', 'g_antilag', 'g_needpass', 
+          'g_gametype', 'sv_pure', 'score_red', 'score_blue', 'score_yellow', 
+          'score_green', 'timelimit', 'capturelimit'
+        ];
         let filteredCvars: [string, string][] = [];
         let pureState = "❓";
         let displayTimeLimit = "❓";
@@ -1036,10 +1040,10 @@ export default function App() {
           displayScoreLimit = (isNaN(cl) || cl <= 0) ? "∞" : cl.toString();
 
           teamScores = {
-            red: serverStatusData.cvars['score_red'] || serverStatusData.cvars['scores_red'],
-            blue: serverStatusData.cvars['score_blue'] || serverStatusData.cvars['scores_blue'],
-            yellow: serverStatusData.cvars['score_yellow'] || serverStatusData.cvars['scores_yellow'],
-            green: serverStatusData.cvars['score_green'] || serverStatusData.cvars['scores_green'],
+            red: serverStatusData.cvars['score_red'],
+            blue: serverStatusData.cvars['score_blue'],
+            yellow: serverStatusData.cvars['score_yellow'],
+            green: serverStatusData.cvars['score_green'],
           };
           filteredCvars = Object.entries(serverStatusData.cvars).filter(([key]) => !hiddenCvars.includes(key.toLowerCase())).sort((a, b) => a[0].localeCompare(b[0]));
         }
