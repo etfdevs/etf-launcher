@@ -65,6 +65,7 @@ interface LaunchSettings {
   fullscreen: boolean;
   hunkMegs: number;
   devMode: boolean;
+  renderer: string;
 }
 
 // NEW: Dedicated interface for launcher/browser behavior
@@ -111,7 +112,7 @@ export default function App() {
       const saved = localStorage.getItem("etf_launch_settings");
       if (saved) return JSON.parse(saved);
     } catch { /* ignore */ }
-    return { resolution: "Native", fullscreen: true, hunkMegs: 256, devMode: false };
+    return { resolution: "Native", fullscreen: true, hunkMegs: 256, devMode: false, renderer: "opengl" };
   });
 
   const updateSetting = <K extends keyof LaunchSettings>(key: K, value: LaunchSettings[K]) => {
@@ -429,7 +430,8 @@ export default function App() {
         resolution: launchSettings.resolution,
         fullscreen: launchSettings.fullscreen,
         hunkMegs: launchSettings.hunkMegs,
-        devMode: launchSettings.devMode
+        devMode: launchSettings.devMode,
+        renderer: launchSettings.renderer
       });
       
       setGameStatus("Ready to Play");
@@ -468,7 +470,8 @@ export default function App() {
         resolution: launchSettings.resolution,
         fullscreen: launchSettings.fullscreen,
         hunkMegs: launchSettings.hunkMegs,
-        devMode: launchSettings.devMode
+        devMode: launchSettings.devMode,
+        renderer: launchSettings.renderer
       });
 
       setGameStatus("Ready to Play");
@@ -829,6 +832,17 @@ export default function App() {
               {/* Display & Resolution */}
               <div style={styles.settingsGroup}>
                 <h3 style={styles.settingsGroupTitle}>Display Options</h3>
+                <div style={styles.settingRow}>
+                  <label style={styles.settingLabel}>Graphics API (cl_renderer):</label>
+                  <select 
+                    style={styles.settingSelect}
+                    value={launchSettings.renderer}
+                    onChange={(e) => updateSetting("renderer", e.target.value)}
+                  >
+                    <option value="opengl">OpenGL (Legacy / Highly Compatible)</option>
+                    <option value="vulkan">Vulkan (Modern / Better Performance)</option>
+                  </select>
+                </div>
                 <div style={styles.settingRow}>
                   <label style={styles.settingLabel}>Resolution:</label>
                   <select style={styles.settingSelect} value={launchSettings.resolution} onChange={(e) => updateSetting("resolution", e.target.value)}>
