@@ -147,6 +147,7 @@ export default function App() {
   const [hoveredContextIdx, setHoveredContextIdx] = useState<number | null>(null);
   type PasswordIntent = { server: GameServer; action: 'join' | 'save' };
   const [passwordTarget, setPasswordTarget] = useState<PasswordIntent | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   
   // Timestamps
   const [lastListRefresh, setLastListRefresh] = useState<Record<ServerCategory, Date | null>>({ INTERNET: null, FAVORITES: null, LAN: null });
@@ -512,6 +513,7 @@ const handlePasswordSubmit = (passwordInput: string) => {
 
     // 3. Close modal and clear target
     setPasswordTarget(null);
+    setShowPassword(false);
   };
 
   async function fetchServerDetailsData(server: GameServer) {
@@ -1000,24 +1002,48 @@ const handlePasswordSubmit = (passwordInput: string) => {
                           <span style={{ color: "#cdd6f4", fontFamily: "monospace", fontSize: "0.95rem" }}>{ip}</span>
                           <span style={{ color: "#6c7086", fontSize: "0.8rem" }}>Password: {"•".repeat(pwd.length)}</span>
                         </div>
-                        <button 
-                          style={{ 
-                            backgroundColor: "transparent", 
-                            border: "none", 
-                            color: "#f38ba8", 
-                            cursor: "pointer", 
-                            fontWeight: "bold",
-                            fontSize: "0.8rem",
-                          }}
-                          onClick={() => {
-                            const updated = { ...savedPasswords };
-                            delete updated[ip];
-                            setSavedPasswords(updated);
-                            localStorage.setItem("etf_server_passwords", JSON.stringify(updated));
-                          }}
-                        >
-                          ✕ FORGET
-                        </button>
+                        
+                        {/* Action Buttons Container */}
+                        <div style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
+                          <button 
+                            style={{ 
+                              backgroundColor: "transparent", 
+                              border: "none", 
+                              color: "#89b4fa", // A nice blue for the edit action
+                              cursor: "pointer", 
+                              fontWeight: "bold",
+                              fontSize: "0.8rem",
+                            }}
+                            onClick={() => {
+                              // We mock a Server object here since the modal only needs the IP to save!
+                              setPasswordTarget({ 
+                                server: { ip, name: ip } as any, 
+                                action: 'save' 
+                              });
+                            }}
+                          >
+                            ✏️ EDIT
+                          </button>
+
+                          <button 
+                            style={{ 
+                              backgroundColor: "transparent", 
+                              border: "none", 
+                              color: "#f38ba8", 
+                              cursor: "pointer", 
+                              fontWeight: "bold",
+                              fontSize: "0.8rem",
+                            }}
+                            onClick={() => {
+                              const updated = { ...savedPasswords };
+                              delete updated[ip];
+                              setSavedPasswords(updated);
+                              localStorage.setItem("etf_server_passwords", JSON.stringify(updated));
+                            }}
+                          >
+                            ✕ FORGET
+                          </button>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -1280,7 +1306,7 @@ const handlePasswordSubmit = (passwordInput: string) => {
 
       {/* PASSWORD MODAL */}
       {passwordTarget && (
-        <div style={styles.modalOverlay} onClick={() => setPasswordTarget(null)}>
+        <div style={styles.modalOverlay} onClick={() => {setPasswordTarget(null);setShowPassword(false);}}>
           <div style={styles.modalContent} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: "0 0 1rem 0" }}>
               {passwordTarget.action === 'join' ? "Server Password Required" : "Set Server Password"}
@@ -1293,16 +1319,47 @@ const handlePasswordSubmit = (passwordInput: string) => {
               const inputElement = e.currentTarget.elements.namedItem('pwd') as HTMLInputElement;
               handlePasswordSubmit(inputElement.value);
             }}>
+              {/* Replace your existing <input /> with this block */}
+            <div style={{ position: "relative", width: "100%", marginBottom: "1rem" }}>
               <input 
                 name="pwd"
-                type="password" 
-                autoFocus // Essential UX: lets them start typing immediately
+                type={showPassword ? "text" : "password"} 
+                autoFocus 
                 defaultValue={savedPasswords[passwordTarget.server.ip] || ""} 
                 placeholder="Enter password..." 
-                style={styles.modalInput} 
+                style={{
+                  ...styles.modalInput,
+                  width: "100%", 
+                  boxSizing: "border-box",
+                  paddingRight: "2.5rem" // Prevents text from hiding behind the icon
+                }} 
               />
+              <button
+                type="button" // Critical: prevents the form from submitting when clicking the eye!
+                onClick={() => setShowPassword(!showPassword)}
+                tabIndex={-1} // Keeps it out of the keyboard tab flow so they can hit Enter easily
+                style={{
+                  position: "absolute",
+                  right: "10px",
+                  top: "50%",
+                  transform: "translateY(-50%)",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "1.1rem",
+                  color: "#a6adc8",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "4px"
+                }}
+                title={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "🙈" : "👁️"}
+              </button>
+            </div>
               <div style={{ display: "flex", gap: "1rem", marginTop: "1rem", justifyContent: "flex-end" }}>
-                <button type="button" style={styles.modalCancelBtn} onClick={() => setPasswordTarget(null)}>Cancel</button>
+                <button type="button" style={styles.modalCancelBtn} onClick={() => {setPasswordTarget(null);setShowPassword(false);}}>Cancel</button>
                 <button type="submit" style={styles.modalSubmitBtn}>
                   {passwordTarget.action === 'join' ? "Connect" : "Save Password"}
                 </button>
