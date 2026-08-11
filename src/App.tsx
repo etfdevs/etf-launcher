@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
+import { openPath } from '@tauri-apps/plugin-opener';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import './App.css';
-import etfLogo from './assets/etf.svg'; // <-- Add this import
+import etfLogo from './assets/etf.svg';
 
 // --- Types & Interfaces ---
 type ActiveTab = 'HOME' | 'SERVERS' | 'SETTINGS';
@@ -144,6 +145,8 @@ export default function App() {
   const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number; server: GameServer } | null>(null);
   const [hoveredContextIdx, setHoveredContextIdx] = useState<number | null>(null);
+  type PasswordIntent = { server: GameServer; action: 'join' | 'save' };
+  const [passwordTarget, setPasswordTarget] = useState<PasswordIntent | null>(null);
   
   // Timestamps
   const [lastListRefresh, setLastListRefresh] = useState<Record<ServerCategory, Date | null>>({ INTERNET: null, FAVORITES: null, LAN: null });
@@ -170,11 +173,6 @@ export default function App() {
   const [favorites, setFavorites] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem("etf_favorite_servers") || "[]"); } catch { return []; }
   });
-
-  // Password Modal
-  const [showPasswordModal, setShowPasswordModal] = useState<boolean>(false);
-  const [pendingServer, setPendingServer] = useState<GameServer | null>(null);
-  const [passwordInput, setPasswordInput] = useState<string>("");
 
   // --- Dashboard News State ---
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
@@ -357,6 +355,16 @@ export default function App() {
     } catch (err) { console.error("Failed to change location", err); }
   }
 
+  async function openFolder(path: string) {
+    try {
+      await openPath(path);
+    } catch (error) {
+      console.error("Failed to open folder:", error);
+      setToastMsg(`Failed to open folder. Make sure the path exists!`);
+      setTimeout(() => setToastMsg(null), 3000);
+    }
+  }
+
   async function handleDownloadBaseGame() {
     setIsProcessing(true);
     try {
@@ -444,17 +452,17 @@ export default function App() {
     }
   }
 
-  async function handleJoinServer(server: GameServer, providedPassword?: string) {
+async function handleJoinServer(server: GameServer, providedPassword?: string) {
     let joinPw = providedPassword || "";
     
     if (server.isPassworded && !joinPw) {
       if (savedPasswords[server.ip]) {
+        // Auto-fill from saved passwords if available
         joinPw = savedPasswords[server.ip];
       } else {
-        setPendingServer(server);
-        setPasswordInput("");
-        setShowPasswordModal(true);
-        return; 
+        // Trigger the unified password modal with the 'join' intent
+        setPasswordTarget({ server: server, action: 'join' });
+        return; // Halt the join process until the modal submits
       }
     }
 
@@ -482,20 +490,29 @@ export default function App() {
     } finally {
       setIsPlaying(false);
     }
-  }
+  };
 
-  function handlePasswordSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!pendingServer) return;
-    
-    const newPasswords = { ...savedPasswords, [pendingServer.ip]: passwordInput };
+const handlePasswordSubmit = (passwordInput: string) => {
+    if (!passwordTarget) return;
+
+    const { server, action } = passwordTarget;
+
+    // 1. Save to state and localStorage globally
+    const newPasswords = { ...savedPasswords, [server.ip]: passwordInput };
     setSavedPasswords(newPasswords);
     localStorage.setItem("etf_server_passwords", JSON.stringify(newPasswords));
-    
-    setShowPasswordModal(false);
-    handleJoinServer(pendingServer, passwordInput);
-    setPendingServer(null);
-  }
+
+    // 2. Execute based on intent
+    if (action === 'join') {
+      handleJoinServer(server, passwordInput);
+    } else if (action === 'save') {
+      setToastMsg(`Password saved for ${server.name || server.ip}`);
+      setTimeout(() => setToastMsg(null), 3000);
+    }
+
+    // 3. Close modal and clear target
+    setPasswordTarget(null);
+  };
 
   async function fetchServerDetailsData(server: GameServer) {
     setIsFetchingDetails(true);
@@ -957,18 +974,112 @@ export default function App() {
                   </div>
                 )}
               </div>
+
+{/* NEW: Manage Saved Passwords Group */}
+              <div style={styles.settingsGroup}>
+                <h3 style={styles.settingsGroupTitle}>Saved Server Passwords</h3>
+                <p style={styles.settingsDesc}>Stored passwords for private or locked servers.</p>
+                
+                {Object.keys(savedPasswords).length === 0 ? (
+                  <div style={{ color: "#6c7086", fontStyle: "italic", fontSize: "0.9rem" }}>
+                    No saved server passwords. Passwords are saved automatically when joining locked servers.
+                  </div>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem" }}>
+                    {Object.entries(savedPasswords).map(([ip, pwd]) => (
+                      <div key={ip} style={{ 
+                        display: "flex", 
+                        justifyContent: "space-between", 
+                        alignItems: "center", 
+                        backgroundColor: "#11111b", 
+                        padding: "0.75rem 1rem", 
+                        borderRadius: "6px", 
+                        border: "1px solid #313244" 
+                      }}>
+                        <div style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
+                          <span style={{ color: "#cdd6f4", fontFamily: "monospace", fontSize: "0.95rem" }}>{ip}</span>
+                          <span style={{ color: "#6c7086", fontSize: "0.8rem" }}>Password: {"•".repeat(pwd.length)}</span>
+                        </div>
+                        <button 
+                          style={{ 
+                            backgroundColor: "transparent", 
+                            border: "none", 
+                            color: "#f38ba8", 
+                            cursor: "pointer", 
+                            fontWeight: "bold",
+                            fontSize: "0.8rem",
+                          }}
+                          onClick={() => {
+                            const updated = { ...savedPasswords };
+                            delete updated[ip];
+                            setSavedPasswords(updated);
+                            localStorage.setItem("etf_server_passwords", JSON.stringify(updated));
+                          }}
+                        >
+                          ✕ FORGET
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               
             </div>
 
             <h2 style={{...styles.sectionTitle, marginTop: "2rem"}}>Launcher Installation</h2>
+
             <div style={styles.settingsCard}>
               <h3 style={styles.settingsHeading}>Installation Target</h3>
               <p style={styles.settingsDesc}>The folder containing your base game and ETF mod files.</p>
+              
               <div style={styles.pathRow}>
                 <div style={styles.pathBox}>{installDir}</div>
-                <button style={styles.pathButton} onClick={handleChangeLocation} disabled={isProcessing}>CHANGE</button>
+                <button style={styles.pathButton} onClick={handleChangeLocation} disabled={isProcessing}>
+                  CHANGE
+                </button>
               </div>
-              <button style={styles.verifyButton} onClick={() => setInstallDir(installDir + "")} disabled={isProcessing}>Force Re-verify Files</button>
+
+              {/* Action Toolbar (Folder Buttons + Re-verify grouped cleanly) */}
+              <div style={styles.installationActionsRow}>
+                <div style={styles.directoryQuickAccess}>
+                  <button 
+                    style={styles.directoryBtn} 
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = "#cdd6f4";
+                      e.currentTarget.style.borderColor = "#45475a";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = "#a6adc8";
+                      e.currentTarget.style.borderColor = "#313244";
+                    }}
+                    onClick={() => openFolder(installDir)}
+                  >
+                    📁 Open Root Folder
+                  </button>
+                  <button 
+                    style={styles.directoryBtn} 
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = "#cdd6f4";
+                      e.currentTarget.style.borderColor = "#45475a";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = "#a6adc8";
+                      e.currentTarget.style.borderColor = "#313244";
+                    }}
+                    onClick={() => openFolder(`${installDir}/etf`)}
+                  >
+                    📂 Open ETF Mod Folder
+                  </button>
+                </div>
+
+                <button 
+                  style={styles.verifyButton} 
+                  onClick={() => setInstallDir(installDir + "")} 
+                  disabled={isProcessing}
+                >
+                  Force Re-verify Files
+                </button>
+              </div>
             </div>
 
             <div style={styles.settingsCard}>
@@ -1006,13 +1117,43 @@ export default function App() {
       {contextMenu && (
         <div style={{ ...styles.contextMenu, top: contextMenu.y, left: contextMenu.x }} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setHoveredContextIdx(null)}>
           <div style={styles.contextHeader}>{contextMenu.server.name}</div>
+          
           <button style={{...styles.contextBtn, ...(hoveredContextIdx === 0 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(0)} onClick={() => { handleJoinServer(contextMenu.server); setContextMenu(null); }}>▶ Connect to Server</button>
+          
           <button style={{...styles.contextBtn, ...(hoveredContextIdx === 1 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(1)} onClick={() => { console.log("Join Spectator"); setContextMenu(null); }}>👁 Join as Spectator</button>
+          
           <div style={styles.contextDivider}></div>
+          
           <button style={{...styles.contextBtn, ...(hoveredContextIdx === 2 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(2)} onClick={() => { toggleFavorite(contextMenu.server.ip); setContextMenu(null); }}>{favorites.includes(contextMenu.server.ip) ? "❌ Remove from Favorites" : "⭐ Add to Favorites"}</button>
+          
           <button style={{...styles.contextBtn, ...(hoveredContextIdx === 3 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(3)} onClick={() => { handleCopyIp(contextMenu.server.ip); setContextMenu(null); }}>📋 Copy IP Address</button>
+          
           <div style={styles.contextDivider}></div>
+          
           <button style={{...styles.contextBtn, ...(hoveredContextIdx === 4 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(4)} onClick={() => { handleOpenServerDetails(contextMenu.server); setContextMenu(null); }}>ℹ️ Server Details</button>
+
+         {/* Inside your Context Menu JSX */}
+          <button style={{...styles.contextBtn, ...(hoveredContextIdx === 5 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(5)} onClick={() => { 
+            setPasswordTarget({ server: contextMenu.server, action: 'save' });
+            setContextMenu(null); 
+          }}>
+            🔑 {savedPasswords[contextMenu.server.ip] ? "Change Server Password" : "Set Server Password"}
+          </button>
+
+          {/* NEW: Clear Password Option (Only shows if a password is saved) */}
+          {savedPasswords[contextMenu.server.ip] && (
+            <button style={{...styles.contextBtn, color: "#f38ba8", ...(hoveredContextIdx === 6 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(6)} onClick={() => { 
+              const updated = { ...savedPasswords };
+              delete updated[contextMenu.server.ip];
+              setSavedPasswords(updated);
+              localStorage.setItem("etf_server_passwords", JSON.stringify(updated));
+              setContextMenu(null);
+              setToastMsg(`Cleared saved password for server`);
+              setTimeout(() => setToastMsg(null), 3000);
+            }}>
+              ✕ Clear Saved Password
+            </button>
+          )}
         </div>
       )}
 
@@ -1138,16 +1279,33 @@ export default function App() {
       })()}
 
       {/* PASSWORD MODAL */}
-      {showPasswordModal && pendingServer && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modalCard}>
-            <h3 style={styles.modalTitle}>Password Required</h3>
-            <p style={styles.modalText}>The server <strong>{pendingServer.name}</strong> is locked.</p>
-            <form onSubmit={handlePasswordSubmit} style={styles.modalForm}>
-              <input type="password" style={styles.modalInput} placeholder="Enter password..." value={passwordInput} onChange={(e) => setPasswordInput(e.target.value)} autoFocus />
-              <div style={styles.modalActions}>
-                <button type="button" style={styles.cancelButton} onClick={() => { setShowPasswordModal(false); setPendingServer(null); }}>CANCEL</button>
-                <button type="submit" style={styles.submitButton}>CONNECT</button>
+      {passwordTarget && (
+        <div style={styles.modalOverlay} onClick={() => setPasswordTarget(null)}>
+          <div style={styles.modalContent} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ margin: "0 0 1rem 0" }}>
+              {passwordTarget.action === 'join' ? "Server Password Required" : "Set Server Password"}
+            </h3>
+            
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              // Extract the value from the input via the form event, 
+              // or use a local useState specifically for the input field.
+              const inputElement = e.currentTarget.elements.namedItem('pwd') as HTMLInputElement;
+              handlePasswordSubmit(inputElement.value);
+            }}>
+              <input 
+                name="pwd"
+                type="password" 
+                autoFocus // Essential UX: lets them start typing immediately
+                defaultValue={savedPasswords[passwordTarget.server.ip] || ""} 
+                placeholder="Enter password..." 
+                style={styles.modalInput} 
+              />
+              <div style={{ display: "flex", gap: "1rem", marginTop: "1rem", justifyContent: "flex-end" }}>
+                <button type="button" style={styles.modalCancelBtn} onClick={() => setPasswordTarget(null)}>Cancel</button>
+                <button type="submit" style={styles.modalSubmitBtn}>
+                  {passwordTarget.action === 'join' ? "Connect" : "Save Password"}
+                </button>
               </div>
             </form>
           </div>
@@ -1163,12 +1321,12 @@ export default function App() {
 const styles: { [key: string]: React.CSSProperties } = {
   // --- 1. Global Layout ---
   appContainer: { display: "flex", width: "100vw", height: "100vh", backgroundColor: "#1e1e2e", color: "#cdd6f4", overflow: "hidden" },
-  mainContent: { flex: 1, display: "flex", flexDirection: "column", padding: "2rem", paddingBottom: "40px", overflowY: "auto" },
+  mainContent: { flex: 1, display: "flex", flexDirection: "column", padding: "2rem", paddingBottom: "50px", overflowY: "auto", scrollbarWidth: "thin", scrollbarColor: "#45475a #11111b", },
   sectionTitle: { marginTop: 0, color: "#bac2de", fontSize: "1.2rem", textTransform: "uppercase", letterSpacing: "1px" },
   
   // --- 2. Sidebar Navigation ---
   sidebar: { width: "240px", backgroundColor: "#11111b", display: "flex", flexDirection: "column", borderRight: "1px solid #181825" },
-  logoArea: { padding: "2rem 1rem", display: "flex", alignItems: "center", gap: "1rem" },
+  logoArea: { padding: "2rem 1rem", display: "flex", alignItems: "center", justifyContent: "center", gap: "1rem" },
   logo: { width: "48px", height: "48px", objectFit: "contain" },
   appTitle: { margin: 0, fontSize: "1.8rem", background: "linear-gradient(to bottom, #7f1518, #ec2226)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", fontWeight: 800, letterSpacing: "2px" },
   navMenu: { display: "flex", flexDirection: "column", gap: "0.25rem", padding: "0 1rem" },
@@ -1322,4 +1480,32 @@ const styles: { [key: string]: React.CSSProperties } = {
 
   // --- 13. Toasts ---
   toastNotification: { position: "fixed", bottom: "2rem", left: "50%", transform: "translateX(-50%)", backgroundColor: "#a6e3a1", color: "#11111b", padding: "0.75rem 1.5rem", borderRadius: "8px", fontWeight: "bold", boxShadow: "0 10px 30px rgba(0,0,0,0.5)", zIndex: 9999 },
+
+  // --- Installation Actions Layout ---
+  installationActionsRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: "1.25rem",
+    gap: "1rem",
+    flexWrap: "wrap",
+  },
+  directoryQuickAccess: {
+    display: "flex",
+    gap: "0.75rem",
+    flexWrap: "wrap"
+  },
+  directoryBtn: {
+    backgroundColor: "transparent",
+    border: "1px solid #313244",
+    color: "#a6adc8",
+    padding: "0.6rem 1rem",
+    borderRadius: "6px",
+    fontSize: "0.85rem",
+    cursor: "pointer",
+    display: "flex",
+    alignItems: "center",
+    gap: "0.4rem",
+    transition: "all 0.2s",
+  },
 };

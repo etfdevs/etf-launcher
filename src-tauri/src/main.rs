@@ -637,6 +637,7 @@ async fn launch_game(
 
 fn main() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             fetch_servers,
             fetch_server_status,
