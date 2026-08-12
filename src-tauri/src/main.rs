@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod maps;
+
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -651,7 +653,8 @@ fn main() {
             check_ete_exists,
             check_engine_update,
             write_engine_version,
-            launch_game
+            launch_game,
+            maps::fetch_map_preview
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

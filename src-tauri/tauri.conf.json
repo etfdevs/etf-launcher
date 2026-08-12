@@ -13,9 +13,10 @@
   "app": {
     "windows": [
       {
-        "title": "etf-launcher",
+        "title": "ETF",
         "width": 1280,
         "height": 800,
+        "center": true,
         "minWidth": 1024,
         "minHeight": 768
       }
