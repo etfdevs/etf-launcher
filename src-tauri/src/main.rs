@@ -654,7 +654,8 @@ fn main() {
             check_engine_update,
             write_engine_version,
             launch_game,
-            maps::fetch_map_preview
+            maps::fetch_map_preview,
+            maps::build_map_index,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

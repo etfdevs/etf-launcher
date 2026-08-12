@@ -1,11 +1,12 @@
 import { useState, useEffect } from "react";
 import { styles } from "../../styles/theme";
-import { GameServer, ServerStatusData, BrowserSettings } from "../../types";
+import { GameServer, ServerStatusData, BrowserSettings, MapMetadata } from "../../types";
 import { getMapPreview } from "../../utils/launcher";
 import { useFocusTrap } from "../../utils/useFocusTrap";
 
 interface ServerDetailsModalProps {
   server: GameServer;
+  mapIndex: Record<string, MapMetadata>;
   statusData: ServerStatusData | null;
   isFetching: boolean;
   browserSettings: BrowserSettings;
@@ -20,6 +21,7 @@ interface ServerDetailsModalProps {
 
 export default function ServerDetailsModal({
   server,
+  mapIndex,
   statusData,
   isFetching,
   browserSettings,
@@ -37,6 +39,12 @@ export default function ServerDetailsModal({
   
   // New state for the loaded image
   const [mapImage, setMapImage] = useState<string | null>(null);
+
+  const mapData = mapIndex[server.map.toLowerCase()];
+  const prettyName = mapData?.modes[server.gameIndex.toString()] 
+                  || mapData?.default_name 
+                  || server.map;
+  const rawMapString = `${server.map}+${server.gameIndex}`;
 
   // Fetch the image when the modal opens
   useEffect(() => {
@@ -131,8 +139,9 @@ export default function ServerDetailsModal({
           
           {/* Quick Stats */}
           <div style={styles.quickStatsRow}>
-            <div style={styles.statBadge}>🌍 Map: <span style={styles.statBadgeValue}>{server.map}</span></div>
-            <div style={styles.statBadge}>🎮 Game Type: <span style={styles.statBadgeValue}>{server.gameIndex}</span></div>
+            <div style={styles.statBadge}>🌍 Map: 
+                <span style={styles.statBadgeValue} title={rawMapString}>{prettyName}</span>
+            </div>
             <div style={styles.statBadge}>⏱️ Time Limit: <span style={{...styles.statBadgeValue, fontSize: displayTimeLimit === '∞' ? '1.2rem' : 'inherit', lineHeight: 1}}>{displayTimeLimit}</span></div>
             <div style={styles.statBadge}>🏆 Score Limit: <span style={{...styles.statBadgeValue, fontSize: displayScoreLimit === '∞' ? '1.2rem' : 'inherit', lineHeight: 1}}>{displayScoreLimit}</span></div>
             <div style={styles.statBadge}>{server.isPassworded ? "🔒 Private" : "🔓 Public"}</div>

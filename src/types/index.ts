@@ -74,3 +74,8 @@ export interface NewsItem {
   title: string;
   body: string;
 }
+
+export interface MapMetadata {
+  default_name: string;
+  modes: Record<string, string>;
+}

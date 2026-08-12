@@ -12,14 +12,16 @@ import {
   LauncherState,
   NewsItem,
   ServerStatusData,
-  PasswordIntent
+  PasswordIntent,
+  MapMetadata
 } from "./types";
 
 import { 
   fetchServers, fetchServerStatus, findDefaultInstall, verifyEtFolder, 
   checkEteExists, checkEngineUpdate, downloadAndVerify, extractExe, 
   copyPaks, extractZip, writeEngineVersion, launchGameCommand, 
-  selectInstallDirectory, openLocalFolder, setupDownloadListener 
+  selectInstallDirectory, openLocalFolder, setupDownloadListener, 
+  buildMapIndex
 } from "./utils/launcher";
 
 import DashboardTab from "./components/Dashboard/DashboardTab";
@@ -122,9 +124,37 @@ export default function App() {
   const [newsItems, setNewsItems] = useState<NewsItem[]>([]);
   const [isFetchingNews, setIsFetchingNews] = useState<boolean>(true);
 
+  // Map Index State
+  const [mapIndex, setMapIndex] = useState<Record<string, MapMetadata>>({});
+  const [isBuildingIndex, setIsBuildingIndex] = useState(false);
+
+  const handleBuildMapIndex = async () => {
+    if (!installDir) return;
+    setIsBuildingIndex(true);
+    try {
+      const index = await buildMapIndex(installDir); 
+      setMapIndex(index);
+    } catch (err) {
+      console.error("Failed to build map index:", err);
+    } finally {
+      setIsBuildingIndex(false);
+    }
+  };
+
   // ==========================================
   // EFFECTS
   // ==========================================
+
+  // Build the index once when the launcher boots or install directory changes
+  useEffect(() => {
+    handleBuildMapIndex();
+  }, [installDir]);
+
+  useEffect(() => {
+    if (Object.keys(mapIndex).length > 0) {
+      console.log("🚀 MAP INDEX LOADED:", mapIndex);
+    }
+  }, [mapIndex]);
 
   // Fetch Dashboard News
   useEffect(() => {
@@ -493,6 +523,7 @@ const handlePasswordSubmit = (passwordInput: string) => {
             isFetchingServers={isFetchingServers}
             lastListRefresh={lastListRefresh}
             serverFetchError={serverFetchError}
+            mapIndex={mapIndex}
             onRefresh={() => setRefreshTrigger(prev => prev + 1)}
             favorites={favorites}
             toggleFavorite={toggleFavorite}
@@ -531,6 +562,8 @@ const handlePasswordSubmit = (passwordInput: string) => {
             launcherState={launcherState}
             displayEteVersion={displayEteVersion}
             displayEtfVersion={displayEtfVersion}
+            isBuildingIndex={isBuildingIndex}
+            onRescanMaps={handleBuildMapIndex}
           />
         )}
       </section>
@@ -556,6 +589,7 @@ const handlePasswordSubmit = (passwordInput: string) => {
           browserSettings={browserSettings}
           lastRefresh={lastDetailsRefresh}
           installDir={installDir}
+          mapIndex={mapIndex}
           updateBrowserSetting={updateBrowserSetting}
           onClose={() => setDetailsServer(null)}
           onRefresh={fetchServerDetailsData}

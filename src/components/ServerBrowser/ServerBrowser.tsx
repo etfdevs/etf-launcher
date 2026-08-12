@@ -7,13 +7,15 @@ import {
   FilterMode, 
   SortKey, 
   SortDirection, 
-  PasswordIntent 
+  PasswordIntent,
+  MapMetadata
 } from "../../types";
 
 interface ServerBrowserProps {
   servers: GameServer[];
   serverCategory: ServerCategory;
   setServerCategory: (cat: ServerCategory) => void;
+  mapIndex: Record<string, MapMetadata>;
   isFetchingServers: boolean;
   lastListRefresh: Record<ServerCategory, Date | null>;
   serverFetchError: string | null;
@@ -29,7 +31,7 @@ interface ServerBrowserProps {
 }
 
 export default function ServerBrowser({
-  servers, serverCategory, setServerCategory, isFetchingServers, lastListRefresh, serverFetchError, onRefresh,
+  servers, serverCategory, setServerCategory, mapIndex, isFetchingServers, lastListRefresh, serverFetchError, onRefresh,
   favorites, toggleFavorite, savedPasswords, onClearPassword, setPasswordTarget,
   onJoinServer, onOpenDetails, onCopyIp
 }: ServerBrowserProps) {
@@ -207,31 +209,45 @@ export default function ServerBrowser({
               <th style={{...styles.th, width: "40%", cursor: "pointer"}} onClick={() => handleSort('name')}>Server Name {sortConfig?.key === 'name' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : ''}</th>
               <th style={{...styles.th, cursor: "pointer"}} onClick={() => handleSort('players')}>Players {sortConfig?.key === 'players' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : ''}</th>
               <th style={{...styles.th, cursor: "pointer"}} onClick={() => handleSort('map')}>Map {sortConfig?.key === 'map' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : ''}</th>
-              <th style={{...styles.th, cursor: "pointer"}} onClick={() => handleSort('gameIndex')}>Game Index {sortConfig?.key === 'gameIndex' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : ''}</th>
               <th style={{...styles.th, cursor: "pointer"}} onClick={() => handleSort('ping')}>Ping {sortConfig?.key === 'ping' ? (sortConfig.direction === 'asc' ? '▲' : '▼') : ''}</th>
             </tr>
           </thead>
           <tbody>
-            {filteredServers.map(server => (
-              <tr 
-                key={server.ip} 
-                style={selectedServer?.ip === server.ip ? styles.trActive : styles.tr}
-                onClick={(e) => { e.stopPropagation(); setSelectedServer(server); }}
-                onDoubleClick={(e) => { e.stopPropagation(); onJoinServer(server); }}
-                onContextMenu={(e) => handleContextMenu(e, server)}
-              >
-                <td style={{...styles.td, cursor: "pointer"}} onClick={(e) => { e.stopPropagation(); toggleFavorite(server.ip); }}>
-                  {favorites.includes(server.ip) ? "★" : "☆"}
-                </td>
-                <td style={styles.td}>{server.isPassworded ? "🔒" : ""}</td>
-                <td style={styles.td}>{server.isPure ? "🟢" : "🔴"}</td>
-                <td style={styles.td}>{server.name} {server.hasBots && <span style={styles.botTag}>BOTS</span>}</td>
-                <td style={styles.td}>{server.players}/{server.maxPlayers}</td>
-                <td style={styles.td}>{server.map}</td>
-                <td style={styles.td}>{server.gameIndex}</td>
-                <td style={styles.td}><span style={{color: server.ping < 50 ? '#a6e3a1' : server.ping < 100 ? '#f9e2af' : '#f38ba8'}}>{server.ping}</span></td>
-              </tr>
-            ))}
+            {filteredServers.map(server => {
+              const mapData = mapIndex[server.map.toLowerCase()];
+              const prettyName = mapData?.modes[server.gameIndex.toString()] 
+                              || mapData?.default_name 
+                              || server.map;
+              const rawMapString = `${server.map}+${server.gameIndex}`;
+              console.log(server.map, server.gameIndex)
+
+              return (
+                <tr 
+                  key={server.ip} 
+                  style={selectedServer?.ip === server.ip ? styles.trActive : styles.tr}
+                  onClick={(e) => { e.stopPropagation(); setSelectedServer(server); }}
+                  onDoubleClick={(e) => { e.stopPropagation(); onJoinServer(server); }}
+                  onContextMenu={(e) => handleContextMenu(e, server)}
+                >
+                  <td style={{...styles.td, cursor: "pointer"}} onClick={(e) => { e.stopPropagation(); toggleFavorite(server.ip); }}>
+                    {favorites.includes(server.ip) ? "★" : "☆"}
+                  </td>
+                  <td style={styles.td}>{server.isPassworded ? "🔒" : ""}</td>
+                  <td style={styles.td}>{server.isPure ? "🟢" : "🔴"}</td>
+                  <td style={styles.td}>{server.name} {server.hasBots && <span style={styles.botTag}>BOTS</span>}</td>
+                  <td style={styles.td}>{server.players}/{server.maxPlayers}</td>
+                  <td style={styles.td}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                      <span style={{ fontWeight: "bold", color: "#cdd6f4" }}>{prettyName}</span>
+                      <span style={{ fontSize: "0.75rem", color: "#6c7086" }} title="Raw map and game index string">
+                        {rawMapString}
+                      </span>
+                    </div>
+                  </td>
+                  <td style={styles.td}><span style={{color: server.ping < 50 ? '#a6e3a1' : server.ping < 100 ? '#f9e2af' : '#f38ba8'}}>{server.ping}</span></td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         {filteredServers.length === 0 && <div style={styles.noServers}>No servers found matching filters.</div>}

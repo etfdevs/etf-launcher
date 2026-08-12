@@ -7,7 +7,8 @@ import {
   LaunchSettings, 
   ServerCategory, 
   ServerStatusData, 
-  ProgressPayload 
+  ProgressPayload,
+  MapMetadata
 } from "../types";
 
 // --- Server Browser API ---
@@ -78,6 +79,11 @@ export const launchGameCommand = async (
 
 export const getMapPreview = async (installDir: string, mapName: string): Promise<string | null> => {
   return await invoke("fetch_map_preview", { installDir, mapName });
+};
+
+// Add this function at the bottom of the file
+export const buildMapIndex = async (installDir: string): Promise<Record<string, MapMetadata>> => {
+  return await invoke("build_map_index", { installDir });
 };
 
 // --- OS Interactions (Dialogs & Opener) ---

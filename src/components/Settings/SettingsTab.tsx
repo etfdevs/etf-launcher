@@ -24,6 +24,8 @@ interface SettingsTabProps {
   launcherState: LauncherState;
   displayEteVersion: string;
   displayEtfVersion: string;
+  isBuildingIndex: boolean;
+  onRescanMaps: () => void;
 }
 
 export default function SettingsTab({
@@ -32,7 +34,8 @@ export default function SettingsTab({
   favorites, toggleFavorite,
   savedPasswords, setSavedPasswords, setPasswordTarget,
   installDir, setInstallDir, handleChangeLocation, openFolder,
-  isProcessing, launcherState, displayEteVersion, displayEtfVersion
+  isProcessing, launcherState, displayEteVersion, displayEtfVersion,
+  isBuildingIndex, onRescanMaps
 }: SettingsTabProps) {
 
   const handleForgetPassword = (ip: string) => {
@@ -312,10 +315,30 @@ export default function SettingsTab({
             <span style={styles.statusLabel}>ETe Engine Executable</span>
             <span style={launcherState === 'MISSING_ENGINE' ? styles.statusError : styles.statusOk}>{displayEteVersion}</span>
           </div>
-          <div style={{ ...styles.statusRow, borderBottom: "none" }}>
+          {/*<div style={{ ...styles.statusRow, borderBottom: "none" }}>*/}
+          <div style={{ ...styles.statusRow}}>
             <span style={styles.statusLabel}>ETF Mod Assets</span>
             <span style={styles.statusOk}>{displayEtfVersion}</span>
           </div>
+          <div style={{ ...styles.statusRow, borderBottom: "none", flexDirection: "column", alignItems: "flex-start", gap: "0.5rem" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
+                <span style={styles.statusLabel}>Map Metadata Cache</span>
+                <span style={styles.statusOk}>Loaded</span>
+              </div>
+              <div style={styles.settingDescription}>Extracts map names and game modes from downloaded .pk3 files for the server browser.</div>
+              <button 
+                style={{
+                  ...styles.directoryBtn, 
+                  marginTop: "0.5rem", 
+                  width: "fit-content",
+                  ...(isBuildingIndex ? { opacity: 0.6, cursor: "wait" } : {})
+                }} 
+                onClick={onRescanMaps}
+                disabled={isBuildingIndex}
+              >
+                {isBuildingIndex ? "↻ Scanning Archives..." : "↻ Rescan Map Archives"}
+              </button>
+            </div>
         </div>
       </div>
     </div>
