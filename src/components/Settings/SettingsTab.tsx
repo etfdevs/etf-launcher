@@ -101,7 +101,7 @@ export default function SettingsTab({
               <input type="checkbox" id="devToggle" checked={launchSettings.devMode} onChange={(e) => updateSetting("devMode", e.target.checked)} style={styles.checkbox} />
               <label htmlFor="devToggle" style={styles.checkboxLabel}>Enable Developer Mode (+set developer 1)</label>
             </div>
-            <div style={styles.settingDescription}>Prints verbose engine logs to the console and writes to qconsole.log.</div>
+            <div style={styles.settingDescription}>Prints verbose engine logs to the console and writes to etconsole.log.</div>
           </div>
         </div>
       </div>

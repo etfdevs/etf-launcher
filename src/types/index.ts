@@ -32,7 +32,7 @@ export interface ServerStatusData {
 // --- Modals & Interactions ---
 export type PasswordIntent = { 
   server: GameServer; 
-  action: 'join' | 'save';
+  action: 'join' | 'join_spec' | 'save';
 };
 
 // --- Sorting & Filtering ---

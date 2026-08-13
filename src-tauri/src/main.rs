@@ -175,6 +175,9 @@ async fn fetch_servers(mode: String, favorite_ips: Option<Vec<String>>) -> Resul
                 // Strict Game Filter
                 if kv.get("game").unwrap_or(&"") != &"etf" { continue; }
 
+                // Strict ETF version filter (does not pass 2.0 sniff test like sns)
+                if kv.get("weaprestrict").unwrap_or(&"0").parse::<i32>().unwrap_or(0) < 20 { continue; }
+
                 let raw_name = kv.get("hostname").unwrap_or(&"Unnamed Server").to_string();
                 let clean_name = raw_name.replace(r"\^[0-9a-zA-Z]", ""); 
 
@@ -547,6 +550,7 @@ async fn launch_game(
     install_dir: String, 
     connect_ip: Option<String>, 
     password: Option<String>,
+    spectator: Option<bool>,
     resolution: Option<String>,
     fullscreen: Option<bool>,
     hunk_megs: Option<u32>,
@@ -626,6 +630,10 @@ async fn launch_game(
         if !ip.is_empty() {
             cmd.args(["+connect", &ip]);
         }
+    }
+
+     if let Some(true) = spectator {
+        cmd.args(["+team", "s"]);
     }
 
     // Spawn the process and capture the child handle

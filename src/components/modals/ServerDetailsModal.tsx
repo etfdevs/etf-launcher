@@ -44,7 +44,7 @@ export default function ServerDetailsModal({
   const prettyName = mapData?.modes[server.gameIndex.toString()] 
                   || mapData?.default_name 
                   || server.map;
-  const rawMapString = `${server.map}+${server.gameIndex}`;
+  const rawMapString = `${server.map} [${server.gameIndex}]`;
 
   // Fetch the image when the modal opens
   useEffect(() => {
@@ -166,7 +166,7 @@ export default function ServerDetailsModal({
                 <div style={styles.teamScoresRow}>
                   {teamScores.red !== undefined && <div style={{...styles.teamBadge, borderTopColor: "#f38ba8"}}><span style={{color: "#f38ba8"}}>RED</span> {teamScores.red}</div>}
                   {teamScores.blue !== undefined && <div style={{...styles.teamBadge, borderTopColor: "#89b4fa"}}><span style={{color: "#89b4fa"}}>BLU</span> {teamScores.blue}</div>}
-                  {teamScores.yellow !== undefined && <div style={{...styles.teamBadge, borderTopColor: "#f9e2af"}}><span style={{color: "#f9e2af"}}>YEL</span> {teamScores.yellow}</div>}
+                  {teamScores.yellow !== undefined && <div style={{...styles.teamBadge, borderTopColor: "#f9e2af"}}><span style={{color: "#f9e2af"}}>YLW</span> {teamScores.yellow}</div>}
                   {teamScores.green !== undefined && <div style={{...styles.teamBadge, borderTopColor: "#a6e3a1"}}><span style={{color: "#a6e3a1"}}>GRN</span> {teamScores.green}</div>}
                 </div>
               )}

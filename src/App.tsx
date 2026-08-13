@@ -150,12 +150,6 @@ export default function App() {
     handleBuildMapIndex();
   }, [installDir]);
 
-  useEffect(() => {
-    if (Object.keys(mapIndex).length > 0) {
-      console.log("🚀 MAP INDEX LOADED:", mapIndex);
-    }
-  }, [mapIndex]);
-
   // Fetch Dashboard News
   useEffect(() => {
     async function fetchNews() {
@@ -389,7 +383,7 @@ export default function App() {
       setIsPlaying(true);
       await getCurrentWindow().minimize();
 
-      await launchGameCommand(installDir, null, null, launchSettings);
+      await launchGameCommand(installDir, null, null, false, launchSettings);
       
       setGameStatus("Ready to Play");
       await getCurrentWindow().unminimize();
@@ -401,8 +395,9 @@ export default function App() {
     }
   }
 
-async function handleJoinServer(server: GameServer, providedPassword?: string) {
+async function handleJoinServer(server: GameServer, providedPassword?: string, joinSpec?: boolean) {
     let joinPw = providedPassword || "";
+    let doSpec = joinSpec || false;
     
     if (server.isPassworded && !joinPw) {
       if (savedPasswords[server.ip]) {
@@ -410,7 +405,7 @@ async function handleJoinServer(server: GameServer, providedPassword?: string) {
         joinPw = savedPasswords[server.ip];
       } else {
         // Trigger the unified password modal with the 'join' intent
-        setPasswordTarget({ server: server, action: 'join' });
+        setPasswordTarget({ server: server, action: doSpec ? 'join_spec' : 'join' });
         return; // Halt the join process until the modal submits
       }
     }
@@ -420,7 +415,7 @@ async function handleJoinServer(server: GameServer, providedPassword?: string) {
       setIsPlaying(true);
       await getCurrentWindow().minimize();
       
-      await launchGameCommand(installDir, server.ip, joinPw, launchSettings);
+      await launchGameCommand(installDir, server.ip, joinPw, doSpec, launchSettings);
 
       setGameStatus("Ready to Play");
       await getCurrentWindow().unminimize();
@@ -445,6 +440,8 @@ const handlePasswordSubmit = (passwordInput: string) => {
     // 2. Execute based on intent
     if (action === 'join') {
       handleJoinServer(server, passwordInput);
+    } else if (action === 'join_spec') {
+      handleJoinServer(server, passwordInput, true);
     } else if (action === 'save') {
       setToastMsg(`Password saved for ${server.name || server.ip}`);
       setTimeout(() => setToastMsg(null), 3000);

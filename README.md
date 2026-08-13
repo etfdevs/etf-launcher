@@ -2,6 +2,7 @@
   <img src="etf.svg" alt="ETF Logo" width="120" height="120" />
   <h1>ETF & ETe Mod Launcher</h1>
   <p><b>A modern, fast, and lightweight launcher and server browser for Enemy Territory Fortress (ETF) and ETe.</b></p>
+  <p><b>Built with assistance from Google's Gemini Pro.</b></p>
 </div>
 
 ---
@@ -84,6 +85,6 @@ etf-launcher/
 
 ## License
 
-This project is free software licensed under the **GNU General Public License v2.0 or later (GPLv2+)**. See the [LICENSE](https://www.google.com/search?q=LICENSE) file for more details.
+This project is free software licensed under the **GNU General Public License v2.0 or later (GPLv2+)**. See the [LICENSE](LICENSE) file for more details.
 
 ---

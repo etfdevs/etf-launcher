@@ -63,12 +63,14 @@ export const launchGameCommand = async (
   installDir: string, 
   connectIp: string | null, 
   password: string | null, 
+  spectator: boolean | null, 
   settings: LaunchSettings
 ): Promise<void> => {
   return await invoke("launch_game", { 
     installDir, 
     connectIp, 
     password,
+    spectator,
     resolution: settings.resolution,
     fullscreen: settings.fullscreen,
     hunkMegs: settings.hunkMegs,

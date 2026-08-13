@@ -25,7 +25,7 @@ interface ServerBrowserProps {
   savedPasswords: Record<string, string>;
   onClearPassword: (ip: string) => void;
   setPasswordTarget: (target: PasswordIntent | null) => void;
-  onJoinServer: (server: GameServer) => void;
+  onJoinServer: (server: GameServer, password?: string, joinSpec?: boolean) => void;
   onOpenDetails: (server: GameServer) => void;
   onCopyIp: (ip: string) => void;
 }
@@ -218,8 +218,7 @@ export default function ServerBrowser({
               const prettyName = mapData?.modes[server.gameIndex.toString()] 
                               || mapData?.default_name 
                               || server.map;
-              const rawMapString = `${server.map}+${server.gameIndex}`;
-              console.log(server.map, server.gameIndex)
+              const rawMapString = `${server.map} [${server.gameIndex}]`;
 
               return (
                 <tr 
@@ -277,7 +276,7 @@ export default function ServerBrowser({
         <div style={{ ...styles.contextMenu, top: contextMenu.y, left: contextMenu.x }} onClick={(e) => e.stopPropagation()} onMouseLeave={() => setHoveredContextIdx(null)}>
           <div style={styles.contextHeader}>{contextMenu.server.name}</div>
           <button style={{...styles.contextBtn, ...(hoveredContextIdx === 0 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(0)} onClick={() => { onJoinServer(contextMenu.server); setContextMenu(null); }}>▶ Connect to Server</button>
-          <button style={{...styles.contextBtn, ...(hoveredContextIdx === 1 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(1)} onClick={() => { console.log("Join Spectator"); setContextMenu(null); }}>👁 Join as Spectator</button>
+          <button style={{...styles.contextBtn, ...(hoveredContextIdx === 1 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(1)} onClick={() => { onJoinServer(contextMenu.server, undefined, true); setContextMenu(null); }}>👁 Join as Spectator</button>
           <div style={styles.contextDivider}></div>
           <button style={{...styles.contextBtn, ...(hoveredContextIdx === 2 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(2)} onClick={() => { toggleFavorite(contextMenu.server.ip); setContextMenu(null); }}>{favorites.includes(contextMenu.server.ip) ? "❌ Remove from Favorites" : "⭐ Add to Favorites"}</button>
           <button style={{...styles.contextBtn, ...(hoveredContextIdx === 3 ? styles.contextBtnHover : {})}} onMouseEnter={() => setHoveredContextIdx(3)} onClick={() => { onCopyIp(contextMenu.server.ip); setContextMenu(null); }}>📋 Copy IP Address</button>
